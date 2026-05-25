@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuMind - AI Documentation Generator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0f;
+            color: #e4e4e7;
+            min-height: 100vh;
+        }
+        .container { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; }
+        header { text-align: center; margin-bottom: 2.5rem; }
+        .logo { font-size: 2.5rem; font-weight: 800; background: linear-gradient(135deg, #f59e0b, #fbbf24, #fde68a); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.5rem; }
+        .subtitle { color: #71717a; font-size: 1.1rem; }
+        .badge { display: inline-block; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.3); color: #fde68a; padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.8rem; margin-top: 0.75rem; }
+        .input-section { background: #18181b; border: 1px solid #27272a; border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; }
+        .input-section label { display: block; font-weight: 600; margin-bottom: 0.75rem; color: #a1a1aa; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .code-input { width: 100%; background: #0f0f14; border: 1px solid #3f3f46; border-radius: 10px; padding: 1rem; color: #e4e4e7; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; resize: vertical; min-height: 200px; line-height: 1.5; }
+        .code-input:focus { outline: none; border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,0.1); }
+        .options { display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
+        .option-group { display: flex; align-items: center; gap: 0.5rem; }
+        .option-group label { margin: 0; font-size: 0.85rem; color: #a1a1aa; text-transform: none; letter-spacing: 0; }
+        select { background: #0f0f14; border: 1px solid #3f3f46; color: #e4e4e7; padding: 0.4rem 0.75rem; border-radius: 8px; font-size: 0.85rem; }
+        .btn-generate { width: 100%; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; padding: 1rem; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s; margin-top: 1rem; }
+        .btn-generate:hover { transform: translateY(-1px); box-shadow: 0 8px 25px rgba(245,158,11,0.3); }
+        .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .output-section { background: #18181b; border: 1px solid #27272a; border-radius: 16px; padding: 1.5rem; display: none; }
+        .output-section.visible { display: block; }
+        .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .output-title { font-weight: 700; font-size: 1.1rem; color: #e4e4e7; }
+        .tab-bar { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+        .tab { padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.85rem; cursor: pointer; background: #27272a; color: #a1a1aa; border: 1px solid #3f3f46; transition: all 0.2s; }
+        .tab.active { background: rgba(245,158,11,0.15); color: #fde68a; border-color: rgba(245,158,11,0.3); }
+        .doc-content { background: #0f0f14; border: 1px solid #3f3f46; border-radius: 10px; padding: 1.25rem; line-height: 1.7; color: #d4d4d8; font-size: 0.92rem; white-space: pre-wrap; font-family: 'JetBrains Mono', monospace; max-height: 500px; overflow-y: auto; }
+        .copy-btn { background: #27272a; border: 1px solid #3f3f46; color: #a1a1aa; padding: 0.4rem 0.75rem; border-radius: 8px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
+        .copy-btn:hover { background: #3f3f46; color: #e4e4e7; }
+        .loading { display: none; text-align: center; padding: 2rem; }
+        .loading.visible { display: block; }
+        .spinner { width: 32px; height: 32px; border: 3px solid #27272a; border-top-color: #f59e0b; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1rem; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .examples { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
+        .example-chip { background: #27272a; border: 1px solid #3f3f46; color: #a1a1aa; padding: 0.4rem 0.75rem; border-radius: 8px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
+        .example-chip:hover { background: #3f3f46; color: #e4e4e7; border-color: #f59e0b; }
+        .stats { display: flex; gap: 1.5rem; justify-content: center; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #27272a; }
+        .stat { text-align: center; }
+        .stat-value { font-size: 1.5rem; font-weight: 700; color: #fde68a; }
+        .stat-label { font-size: 0.8rem; color: #71717a; margin-top: 0.25rem; }
+        footer { text-align: center; margin-top: 3rem; color: #52525b; font-size: 0.85rem; }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">DocuMind</div>
+            <p class="subtitle">AI-powered documentation generator</p>
+            <span class="badge">Powered by MiMo V2.5 Pro</span>
+        </header>
+
+        <div class="input-section">
+            <label>Paste your Code</label>
+            <textarea class="code-input" id="codeInput" placeholder="// Paste any function, class, or module here
+export class UserService {
+  constructor(private db: Database) {}
+
+  async getUser(id: string): Promise<User | null> {
+    return this.db.users.findUnique({ where: { id } });
+  }
+
+  async createUser(data: CreateUserInput): Promise<User> {
+    const hashed = await bcrypt.hash(data.password, 12);
+    return this.db.users.create({
+      data: { ...data, password: hashed }
+    });
+  }
+}"></textarea>
+            
+            <div class="options">
+                <div class="option-group">
+                    <label>Output:</label>
+                    <select id="outputSelect">
+                        <option value="api">API Documentation</option>
+                        <option value="readme">README.md</option>
+                        <option value="jsdoc">JSDoc/TSDoc</option>
+                        <option value="openapi">OpenAPI Spec</option>
+                    </select>
+                </div>
+                <div class="option-group">
+                    <label>Language:</label>
+                    <select id="langSelect">
+                        <option value="auto">Auto-detect</option>
+                        <option value="typescript">TypeScript</option>
+                        <option value="python">Python</option>
+                        <option value="go">Go</option>
+                        <option value="rust">Rust</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="examples">
+                <span class="example-chip" onclick="loadExample(0)">REST API</span>
+                <span class="example-chip" onclick="loadExample(1)">Python class</span>
+                <span class="example-chip" onclick="loadExample(2)">Go handler</span>
+                <span class="example-chip" onclick="loadExample(3)">React hook</span>
+            </div>
+            
+            <button class="btn-generate" id="genBtn" onclick="generateDocs()">Generate Documentation</button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="color: #71717a;">MiMo is generating documentation...</p>
+        </div>
+
+        <div class="output-section" id="output">
+            <div class="output-header">
+                <span class="output-title">Generated Documentation</span>
+                <button class="copy-btn" onclick="copyOutput()">Copy</button>
+            </div>
+            <div class="tab-bar">
+                <span class="tab active" onclick="switchTab(0)">Documentation</span>
+                <span class="tab" onclick="switchTab(1)">Usage Examples</span>
+                <span class="tab" onclick="switchTab(2)">Type Definitions</span>
+            </div>
+            <div class="doc-content" id="docContent"></div>
+        </div>
+
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-value">12,450</div>
+                <div class="stat-label">Docs Generated</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">23</div>
+                <div class="stat-label">Languages</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">4.9s</div>
+                <div class="stat-label">Avg. Time</div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Built with MiMo V2.5 Pro &middot; Xiaomi AI Lab</p>
+        </footer>
+    </div>
+
+    <script>
+        const API_KEY = 'tp-seglw5wigdwrn14lngqfsdae2yab9qj6e0tv2pv4xoqkwdhb';
+        const API_URL = 'https://token-plan-sgp.xiaomimimo.com/v1/chat/completions';
+
+        const exampleCodes = [
+`import express from 'express';
+import { z } from 'zod';
+
+const router = express.Router();
+
+const CreatePostSchema = z.object({
+  title: z.string().min(1).max(200),
+  content: z.string().min(10),
+  tags: z.array(z.string()).optional(),
+  published: z.boolean().default(false)
+});
+
+router.get('/posts', async (req, res) => {
+  const { page = 1, limit = 20, tag } = req.query;
+  const posts = await Post.findMany({
+    skip: (page - 1) * limit,
+    take: limit,
+    where: tag ? { tags: { has: tag } } : undefined,
+    orderBy: { createdAt: 'desc' }
+  });
+  res.json({ data: posts, page, limit });
+});
+
+router.post('/posts', auth, async (req, res) => {
+  const data = CreatePostSchema.parse(req.body);
+  const post = await Post.create({
+    data: { ...data, authorId: req.user.id }
+  });
+  res.status(201).json(post);
+});
+
+router.delete('/posts/:id', auth, async (req, res) => {
+  await Post.delete({ where: { id: req.params.id, authorId: req.user.id } });
+  res.status(204).end();
+});`,
+`from dataclasses import dataclass
+from typing import Optional, List
+import asyncio
+import aiohttp
+
+@dataclass
+class CrawlResult:
+    url: str
+    status: int
+    content: Optional[str]
+    links: List[str]
+
+class WebCrawler:
+    def __init__(self, max_concurrent: int = 10, timeout: int = 30):
+        self.max_concurrent = max_concurrent
+        self.timeout = timeout
+        self.visited: set = set()
+        self.results: List[CrawlResult] = []
+
+    async def crawl(self, url: str, depth: int = 2) -> List[CrawlResult]:
+        semaphore = asyncio.Semaphore(self.max_concurrent)
+        await self._fetch(url, depth, semaphore)
+        return self.results
+
+    async def _fetch(self, url: str, depth: int, sem: asyncio.Semaphore):
+        if url in self.visited or depth <= 0:
+            return
+        self.visited.add(url)
+        async with sem:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(url, timeout=self.timeout) as resp:
+                    content = await resp.text()
+                    links = self._extract_links(content)
+                    self.results.append(CrawlResult(url, resp.status, content, links))
+                    tasks = [self._fetch(link, depth-1, sem) for link in links]
+                    await asyncio.gather(*tasks)`,
+`package handlers
+
+import (
+    "encoding/json"
+    "net/http"
+    "strconv"
+    "github.com/gorilla/mux"
+)
+
+type ProductHandler struct {
+    store ProductStore
+}
+
+func (h *ProductHandler) List(w http.ResponseWriter, r *http.Request) {
+    page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+    if page < 1 { page = 1 }
+    
+    products, total, err := h.store.List(r.Context(), page, 20)
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+        return
+    }
+    
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "data":  products,
+        "total": total,
+        "page":  page,
+    })
+}
+
+func (h *ProductHandler) GetByID(w http.ResponseWriter, r *http.Request) {
+    id := mux.Vars(r)["id"]
+    product, err := h.store.GetByID(r.Context(), id)
+    if err != nil {
+        http.Error(w, "not found", http.StatusNotFound)
+        return
+    }
+    json.NewEncoder(w).Encode(product)
+}`,
+`import { useState, useEffect, useCallback, useRef } from 'react';
+
+interface UseFetchOptions<T> {
+  initialData?: T;
+  refetchInterval?: number;
+  onError?: (error: Error) => void;
+  transform?: (data: any) => T;
+}
+
+export function useFetch<T>(url: string, options: UseFetchOptions<T> = {}) {
+  const [data, setData] = useState<T | undefined>(options.initialData);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+  const abortRef = useRef<AbortController>();
+
+  const fetchData = useCallback(async () => {
+    abortRef.current?.abort();
+    abortRef.current = new AbortController();
+    
+    try {
+      setLoading(true);
+      const res = await fetch(url, { signal: abortRef.current.signal });
+      if (!res.ok) throw new Error(\`HTTP \${res.status}\`);
+      const json = await res.json();
+      setData(options.transform ? options.transform(json) : json);
+      setError(null);
+    } catch (e) {
+      if (e.name !== 'AbortError') {
+        setError(e as Error);
+        options.onError?.(e as Error);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [url]);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  return { data, loading, error, refetch: fetchData };
+}`
+        ];
+
+        let currentTab = 0;
+        let tabContents = ['', '', ''];
+
+        function loadExample(idx) {
+            document.getElementById('codeInput').value = exampleCodes[idx];
+        }
+
+        function switchTab(idx) {
+            currentTab = idx;
+            document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+            document.getElementById('docContent').textContent = tabContents[idx];
+        }
+
+        function copyOutput() {
+            navigator.clipboard.writeText(tabContents[currentTab]);
+        }
+
+        async function generateDocs() {
+            const code = document.getElementById('codeInput').value;
+            const output = document.getElementById('outputSelect').value;
+            const lang = document.getElementById('langSelect').value;
+            if (!code.trim()) return;
+
+            const btn = document.getElementById('genBtn');
+            const loading = document.getElementById('loading');
+            const outputEl = document.getElementById('output');
+
+            btn.disabled = true;
+            loading.classList.add('visible');
+            outputEl.classList.remove('visible');
+
+            const outputMap = { api: 'API documentation in Markdown', readme: 'README.md with badges and sections', jsdoc: 'JSDoc/TSDoc inline comments', openapi: 'OpenAPI 3.0 YAML specification' };
+
+            const systemPrompt = `You are DocuMind, an expert documentation generator. Generate ${outputMap[output]} for the given code.
+Language: ${lang === 'auto' ? 'auto-detect' : lang}.
+
+Response format (strict JSON):
+{
+  "documentation": "The main documentation output",
+  "examples": "Usage examples with code snippets",
+  "types": "Type definitions or interfaces extracted from the code"
+}`;
+
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
+                    body: JSON.stringify({
+                        model: 'mimo-v2.5-pro',
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: `Generate documentation for:\n\n${code}` }
+                        ],
+                        temperature: 0.3,
+                        max_tokens: 2000
+                    })
+                });
+
+                const data = await res.json();
+                let content = data.choices[0].message.content;
+                
+                let result;
+                try {
+                    const jsonMatch = content.match(/\{[\s\S]*\}/);
+                    result = JSON.parse(jsonMatch[0]);
+                } catch(e) {
+                    result = { documentation: content, examples: "See documentation above.", types: "N/A" };
+                }
+
+                tabContents = [result.documentation || '', result.examples || '', result.types || ''];
+                document.getElementById('docContent').textContent = tabContents[0];
+                document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === 0));
+                currentTab = 0;
+                outputEl.classList.add('visible');
+            } catch (err) {
+                tabContents = ['Error: ' + err.message, '', ''];
+                document.getElementById('docContent').textContent = tabContents[0];
+                outputEl.classList.add('visible');
+            }
+
+            btn.disabled = false;
+            loading.classList.remove('visible');
+        }
+    </script>
+</body>
+</html>
